@@ -1919,7 +1919,7 @@ function paintWhy() {
 function chooseWhy(x) {
   if (cur.done || cur.step !== 2) return;
   if (!same(load().runs[MODE])) { toast("別の画面で先に進んでいます"); return play(); }
-  if (x !== cur.P.grp) { if (cur.w2.includes(x)) return; buzz(40); cur.w2.push(x); keep(); paintWhy(); $("msg").className = "msg bad"; $("msg").textContent = "✕ ちがいます。わくがあるときの1人の確率は、そのグループの中でくじを引くので「わく÷そのグループの人数」です。"; return; } // まちがえたら境目と数え方を言う
+  if (x !== cur.P.grp) { if (cur.w2.includes(x)) return; buzz(40); cur.w2.push(x); keep(); paintWhy(); $("msg").className = "msg bad"; $("msg").textContent = "✕ ちがいます。" + (G.GROUPS[cur.P.grp].ng || ""); return; } // まちがえた（説明はその問題の計算を出す。わくなし・会議の割合の問題で、わくありの説明を出さない。PR #1 の CodeRabbit）ら境目と数え方を言う
   const b = document.querySelector(`.why button[data-g="${x}"]`); if (b) b.classList.add("ok");
   solved();
 }
@@ -2107,8 +2107,8 @@ const LABPRE = [
   { t: "例2：池は90人と10人、わくは5人ずつ（差が大きい）", pair: "gaku", a: 90, b: 10, k: 10, qa: 5 },
   { t: "例3：池は70人と30人、わくは7人と3人（池と同じ割合）", pair: "gaku", a: 70, b: 30, k: 10, qa: 7 },
 ];
-let LS = null, labR = null;
-const LMAXN = 200;
+let LS = null, labR = null, LASTSIM = null; // LASTSIM：最後に1000回引いた結果（QA が画面の数と見比べる）
+const LMAXN = 300; // 問題から開いたときの池（いちばん大きいのは「手を挙げた人が増えた」の240人）をそのまま入れる。PR #1 の CodeRabbit
 function labFix(s) {
   s.N = Math.max(20, Math.min(LMAXN, Math.round(s.N)));
   s.a = Math.max(1, Math.min(s.N - 1, Math.round(s.a))); s.b = s.N - s.a;
@@ -2208,7 +2208,7 @@ function lab(opt) {
   $("tq").onclick = () => { LS.nq = false; picked = null; show(true); };
   $("tn").onclick = () => { LS.nq = true; picked = null; show(true); };
   $("ldraw").onclick = () => { const s = labFix(LS); picked = G.draw(labR, { a: s.a, b: s.b, k: s.k, qa: s.qa, qb: s.qb }, s.nq); show(true); buzz(10); };
-  $("l1000").onclick = () => { const s = labFix(LS); res[s.nq ? "n" : "q"] = G.simulate(labR, { a: s.a, b: s.b, k: s.k, qa: s.qa, qb: s.qb }, s.nq, 1000); show(true); const b = $("labbars"); if (b && b.scrollIntoView) b.scrollIntoView({ behavior: A11y && A11y.on("calm") ? "auto" : "smooth", block: "nearest" }); };
+  $("l1000").onclick = () => { const s = labFix(LS); res[s.nq ? "n" : "q"] = LASTSIM = G.simulate(labR, { a: s.a, b: s.b, k: s.k, qa: s.qa, qb: s.qb }, s.nq, 1000); show(true); const b = $("labbars"); if (b && b.scrollIntoView) b.scrollIntoView({ behavior: A11y && A11y.on("calm") ? "auto" : "smooth", block: "nearest" }); };
   document.querySelectorAll("[data-pre]").forEach((b) => (b.onclick = () => { const x = LABPRE[+b.dataset.pre]; LS = { pair: LS.pair, N: x.a + x.b, a: x.a, k: x.k, qa: x.qa, nq: false }; show(); toTop(); }));
   show();
   bindFooter(); toTop();
@@ -2236,7 +2236,7 @@ function about() {
   $("back").onclick = home; bindFooter(); toTop();
 }
 
-window.__nm = { sureCount: (ok) => sureCount(ok), setMem: (j) => { mem = j; }, randomTags, idsOf, mode: () => MODE, load, save, todayKey, dayNo, lateDays, ACH, achGot, nextAch, tally, shareText, streak, endlessList, moreList, ERAMP, TIPS, cur: () => cur, lab, LABPRE, play: (m) => { if (m) MODE = m; play(); }, home, cal, book, about, EPOCH, KEY, G, start: startRun, setMore: (f) => { const o = moreHook; moreHook = f; return o; } };
+window.__nm = { sureCount: (ok) => sureCount(ok), setMem: (j) => { mem = j; }, randomTags, idsOf, mode: () => MODE, load, save, todayKey, dayNo, lateDays, ACH, achGot, nextAch, tally, shareText, streak, endlessList, moreList, ERAMP, TIPS, cur: () => cur, lab, LABPRE, lastSim: () => LASTSIM, labState: () => LS, play: (m) => { if (m) MODE = m; play(); }, home, cal, book, about, EPOCH, KEY, G, start: startRun, setMore: (f) => { const o = moreHook; moreHook = f; return o; } };
 home();
 if ("serviceWorker" in navigator && location.protocol === "https:" && /github\.io$/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>

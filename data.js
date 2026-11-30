@@ -73,25 +73,25 @@
 
   // 2段目「どの計算？」の4つ（正解した人に、使った計算を選んでもらう）
   const GROUPS = {
-    wq: { name: "わくの人数 ÷ そのグループの人数", sub: "わくを守るくじの、1人の選ばれやすさ" },
-    kn: { name: "会議の人数 ÷ 池の人数", sub: "わくなしのくじの、1人の選ばれやすさ" },
-    qk: { name: "わくの人数 ÷ 会議の人数", sub: "会議の中で、そのグループが占める割合" },
-    gn: { name: "そのグループの人数 ÷ 池の人数", sub: "池の中で、そのグループが占める割合" },
+    wq: { name: "わくの人数 ÷ そのグループの人数", sub: "わくを守るくじの、1人の選ばれやすさ", ng: "この問題は、わくを守るくじの1人の選ばれやすさです。そのグループの中でくじを引くので「わく÷そのグループの人数」です。" },
+    kn: { name: "会議の人数 ÷ 池の人数", sub: "わくなしのくじの、1人の選ばれやすさ", ng: "この問題は、わくなしのくじです。池の全員から会議の人数を選ぶので「会議の人数÷池の人数」です。" },
+    qk: { name: "わくの人数 ÷ 会議の人数", sub: "会議の中で、そのグループが占める割合", ng: "この問題は、会議の中の割合です。会議の人数でわるので「わく÷会議の人数」です。" },
+    gn: { name: "そのグループの人数 ÷ 池の人数", sub: "池の中で、そのグループが占める割合", ng: "この問題は、池の中の割合です。池の人数でわるので「そのグループの人数÷池の人数」です。" },
   };
 
   // 問いの上の絵：池（上）と会議（下）の人数を帯で。A は ● と青、B は ▲ と橙（色だけにせず、字でも書く）
-  function poolSvg(s, noQuota) {
+  function poolSvg(s, noQuota, hideQ) {
     const N = s.a + s.b, W = 296, x0 = 12, wa = Math.max(28, Math.min(W - 28, Math.round((W * s.a) / N)));
     const A = nameOf(s, "A"), B = nameOf(s, "B");
     const top = `<text x="${x0}" y="18" font-size="13" font-weight="700" fill="#1f1d3a">手を挙げた人の池 ${N}人</text>
       <rect x="${x0}" y="24" width="${wa}" height="26" fill="#3b6fd8"/><rect x="${x0 + wa}" y="24" width="${W - wa}" height="26" fill="#e07a22"/>
       <text x="${x0 + 6}" y="42" font-size="13" font-weight="700" fill="#fff">● ${s.a}</text><text x="${x0 + W - 6}" y="42" font-size="13" font-weight="700" fill="#20204a" text-anchor="end">▲ ${s.b}</text>`;
     const kw = Math.round((W * (noQuota ? 0.5 : s.qa / s.k)) || 0);
-    const bot = noQuota
-      ? `<text x="${x0}" y="78" font-size="13" font-weight="700" fill="#1f1d3a">会議 ${s.k}人（わくなし）</text><rect x="${x0}" y="84" width="${W}" height="22" fill="#fff" stroke="#1f1d3a" stroke-dasharray="5 4"/><text x="${x0 + W / 2}" y="100" font-size="12" text-anchor="middle" fill="#1f1d3a">だれが入るかは、くじしだい</text>`
+    const bot = noQuota || hideQ
+      ? `<text x="${x0}" y="78" font-size="13" font-weight="700" fill="#1f1d3a">会議 ${s.k}人（${hideQ ? "わくは？" : "わくなし"}）</text><rect x="${x0}" y="84" width="${W}" height="22" fill="#fff" stroke="#1f1d3a" stroke-dasharray="5 4"/><text x="${x0 + W / 2}" y="100" font-size="12" text-anchor="middle" fill="#1f1d3a">${hideQ ? "わくを何人ずつにする？" : "だれが入るかは、くじしだい"}</text>`
       : `<text x="${x0}" y="78" font-size="13" font-weight="700" fill="#1f1d3a">会議 ${s.k}人（わく）</text><rect x="${x0}" y="84" width="${kw}" height="22" fill="#3b6fd8"/><rect x="${x0 + kw}" y="84" width="${W - kw}" height="22" fill="#e07a22"/>
         <text x="${x0 + 6}" y="100" font-size="12" font-weight="700" fill="#fff">● ${s.qa}</text><text x="${x0 + W - 6}" y="100" font-size="12" font-weight="700" fill="#20204a" text-anchor="end">▲ ${s.qb}</text>`;
-    return `<svg viewBox="0 0 320 128" role="img" aria-label="池は${A}${s.a}人・${B}${s.b}人。会議は${s.k}人${noQuota ? "（わくなし）" : `、わくは${A}${s.qa}人・${B}${s.qb}人`}" data-a11y-keepcolor><rect width="320" height="128" fill="#fffdfb"/>${top}${bot}<text x="${x0}" y="122" font-size="11" fill="#4b4a66">● ${A}　▲ ${B}（作り話の人数）</text></svg>`;
+    return `<svg viewBox="0 0 320 128" role="img" aria-label="池は${A}${s.a}人・${B}${s.b}人。会議は${s.k}人${noQuota ? "（わくなし）" : hideQ ? "（わくは問い）" : `、わくは${A}${s.qa}人・${B}${s.qb}人`}" data-a11y-keepcolor><rect width="320" height="128" fill="#fffdfb"/>${top}${bot}<text x="${x0}" y="122" font-size="11" fill="#4b4a66">● ${A}　▲ ${B}（作り話の人数）</text></svg>`;
   }
 
   const MEDIA = { kuji: "わくのあるくじ", nashi: "わくなしのくじ", kihon: "市民会議のきほん" };
@@ -184,7 +184,7 @@
       const s = scen(R, (x) => (x.k * x.a) % (x.a + x.b) === 0 && (x.k * x.a) / (x.a + x.b) !== x.k / 2 && (x.k * x.a) / (x.a + x.b) >= 1 && (x.k * x.a) / (x.a + x.b) <= x.k - 1);
       const qa = (s.k * s.a) / (s.a + s.b), cand = [s.k / 2, qa + 1, qa - 1, qa + 2, qa - 2, s.k - qa].filter((x) => Number.isInteger(x) && x >= 0 && x <= s.k && x !== qa && x <= s.a && s.k - x <= s.b);
       const ds = pickN(R, [...new Set(cand)], 3), ans = splitStr(s, qa);
-      return { s: { ...s, qa, qb: s.k - qa }, media: MEDIA.kuji, q: `${poolText(s)}会議は${s.k}人。\nどちらの1人も選ばれやすさが同じになるわくは？`, opts: shuffle(R, [ans, ...ds.map((x) => splitStr(s, x))]), ans, why: `${fracStr(qa, s.a)}＝${fracStr(s.k - qa, s.b)}＝${pctStr(s.k, s.a + s.b)}。池の割合と同じわくなら、わくなしのくじと同じ確率になります。`, v: `${s.pair}:${s.a}:${s.k}:${ds.join(".")}` };
+      return { s: { ...s, qa, qb: s.k - qa }, hideq: true, media: MEDIA.kuji, q: `${poolText(s)}会議は${s.k}人。\nどちらの1人も選ばれやすさが同じになるわくは？`, opts: shuffle(R, [ans, ...ds.map((x) => splitStr(s, x))]), ans, why: `${fracStr(qa, s.a)}＝${fracStr(s.k - qa, s.b)}＝${pctStr(s.k, s.a + s.b)}。池の割合と同じわくなら、わくなしのくじと同じ確率になります。`, v: `${s.pair}:${s.a}:${s.k}:${ds.join(".")}` };
     };
   }
   // 1000回引くと、グループ X のある1人は何回くらい選ばれる？（1000×わく÷人数が整数のときだけ）
@@ -216,7 +216,7 @@
       const s2 = { ...s, qa: q2, qb: s.k - q2 }, ord = R() < 0.5 ? [s, s2] : [s2, s], lab = ["案ア", "案イ"];
       const best = ratio(ord[0]) < ratio(ord[1]) ? 0 : 1, opts = lab.map((l, i) => `${l}（${splitStr(s, ord[i].qa)}）`);
       const rs = ord.map((x) => `${x.qa}/${x.a}と${x.qb}/${x.b}で約${baiStr(ratio(x))}`);
-      return { s: ord[best], media: MEDIA.kuji, q: `${poolText(s)}会議は${s.k}人。\nグループの選ばれやすさの差が小さいのは、どっちのわく？`, opts: [...opts, SAME], ans: opts[best], why: `案ア：${rs[0]}、案イ：${rs[1]}の差。池の割合に近いわくほど、差は小さくなります。`, v: `${s.pair}:${s.a}:${s.k}:${ord[0].qa}:${ord[1].qa}` };
+      return { s: ord[best], media: MEDIA.kuji, q: `${poolText(s)}会議は${s.k}人。\nグループの選ばれやすさの差が小さいのは、どっちのわく？`, opts: [...opts, SAME], ans: opts[best], why: `案ア：${rs[0]}、案イ：${rs[1]}の差。差が小さいのは${lab[best]}（約${baiStr(ratio(ord[best]))}）です。`, v: `${s.pair}:${s.a}:${s.k}:${ord[0].qa}:${ord[1].qa}` };
     };
   }
   // 確率を〇％にするには、わくを何人に？
@@ -283,7 +283,7 @@
       ["Flanigan ほか（2021年）の計算は、わくを守ったまま、何をなるべく上げる？", "わくを守ったまま確率をそろえる計算は、まず何を上げる？", "論文の「公平な」選び方が、いちばん先に大きくするのは？"], "いちばん選ばれにくい人の確率", ["会議に出る人の人数そのもの", "手を挙げた人の池の人数", "いちばん選ばれやすい人の確率", "くじを引く回数と時間"]),
     // ---- むずかしい ----
     K("dotchi2", 2, "wq", "差がわずかでも、計算で見分ける", "わく ÷ 人数 を、小数まで出します。", "差は1.3倍より小さいです。よく計算して。", dotchi(2)),
-    K("hikaku2", 2, "wq", "池の割合に近いわくほど、差は小さい", "2つの案で、それぞれ何倍の差かを出します。", "わくの割合が池の割合に近いほうです。", hikaku()),
+    K("hikaku2", 2, "wq", "2つの案で、差の大きさをくらべる", "2つの案で、それぞれ何倍の差かを出します。", "それぞれ 大きい確率÷小さい確率 を出してくらべます。", hikaku()),
     K("gyaku2", 2, "wq", "確率から、わくの人数を逆に出す", "わく ÷ 人数 ＝ 〇％ になる数は？", "わく ＝ そのグループの人数 × 〇 ÷ 100 です。", gyaku()),
     K("fue2", 2, "wq", "手を挙げた人が増えると、選ばれにくく", "わくは同じです。わる数が変わるのは？", "人が増えたグループだけ、わる数が大きくなります。", fue()),
     F("zero", 2, ["pmc"], "前の選び方では、ほぼ選ばれない人も", "1人ずつ選ぶ、前からのやり方です。", "わくを守るだけの選び方では、ほとんど選ばれない人が出ました。",
@@ -308,7 +308,7 @@
     const [kind] = String(tag).split("|"), k = Object.prototype.hasOwnProperty.call(BY, kind) ? BY[kind] : null;
     if (!k) return null;
     const p = k.make(rng(seedOf(tag)), k.lv);
-    const svg = p.s ? poolSvg(p.s, p.noq) : "";
+    const svg = p.s ? poolSvg(p.s, p.noq, p.hideq) : ""; // そろうわくの問題（hideq）は、答えのわくを絵に出さない
     return { tag, kind, lv: k.lv, name: k.name, look: k.look, key: k.key, why: p.why || k.w, grp: k.grp, gwhy: k.grp ? `この問題は「${GROUPS[k.grp].name}」で出します。` : "", svg, type: "act", ...p, src: (p.src || k.src).map((x) => SRC[x]) };
   }
   const keyOf = (P) => `${P.kind}:${P.q}:${P.opts.slice().sort().join("/")}`;

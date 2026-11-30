@@ -75,6 +75,9 @@ const SRCOK = /^https:\/\/(www\.nature\.com\/articles\/s41586-021-03788-6|pmc\.n
   check("問題の数：全部で300通り以上・どの種類も6通り以上（好きなだけ遊んでも同じ問題が続かない。game-dev.md F6）", total >= 300 && few.length === 0, `${total}通り ${few.join(",")}`);
   check("問題：種類は20（やさしい7・ふつう7・むずかしい6）", G.KINDS.length === 20 && [0, 1, 2].map((l) => G.kindsOf(l).length).join() === "7,7,6", [0, 1, 2].map((l) => G.kindsOf(l).length).join());
   check("2段目：計算の問題はどれも4つの計算のどれか（わく÷グループ・会議÷池・わく÷会議・グループ÷池）・決まりの問題には無い", Object.keys(G.GROUPS).join() === "wq,kn,qk,gn" && G.KINDS.every((k) => (FACT[k.id] ? k.grp === null : !!G.GROUPS[k.grp])) && ["wq", "kn", "qk"].every((g) => G.KINDS.some((k) => k.grp === g)));
+  { const bad = []; for (let i = 0; i < 300; i++) { const P = G.make(`soroe1|${i}`); const t = P.svg.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "); if (/わくは[^問？]/.test(P.svg) || /会議 \d+人（わく）/.test(t) || !t.includes("わくは？")) bad.push(i); }
+    check("そろうわくの問題は、答えのわくを問題の絵に出さない（答える前に答えが見えない）", bad.length === 0, bad.slice(0, 5).join(",")); }
+  check("2段目をまちがえたときの説明は、その問題の計算（グループごと）を出す", Object.values(G.GROUPS).every((g) => g.ng && g.ng.length > 10) && new Set(Object.values(G.GROUPS).map((g) => g.ng)).size === Object.keys(G.GROUPS).length);
   check("核の一言：わくありで「どっち？」の差・わくなしは同じ・そろうわく・Flanigan ほかの工夫の問題がある", ["dotchi0", "onaji0", "soroe1", "flan"].every((id) => G.BY[id]) && G.BY.dotchi0.lv === 0);
   const longWhy = [], longLook = [], longOpt = [];
   for (const k of G.KINDS) { if ([...k.look].length > 45 || [...k.key].length > 60) longLook.push(k.id); for (let i = 0; i < 300; i++) { const P = G.make(`${k.id}|len${i}`); if ([...P.why].length > 120) longWhy.push(k.id); for (const o of P.opts) if ([...o].length > 40) longOpt.push(`${k.id}:${o}`); for (const l of P.q.split("\n")) if ([...l].length > 90) longOpt.push(`${k.id}:${l}`); } }
@@ -320,6 +323,8 @@ try {
     await p.click("#l1000");
     const r1 = await p.textContent("#labres"), nums = (r1.match(/(\d+\.\d)%/g) || []).map((x) => parseFloat(x));
     check("実験室：1000回引くと棒グラフと、グループごとの選ばれた割合が出る（計算の値の近く：7.1%±2・16.7%±3）", await p.locator("#labbars svg rect").count() >= 3 && nums.length === 2 && Math.abs(nums[0] - 7.14) < 2 && Math.abs(nums[1] - 16.67) < 3, r1);
+    const sim1 = await p.evaluate(() => window.__nm.lastSim());
+    check("実験室：画面の % は、そのとき引いた1000回の結果（simulate の返り値）と同じ", nums.length === 2 && nums[0] === +(sim1.a * 100).toFixed(1) && nums[1] === +(sim1.b * 100).toFixed(1), JSON.stringify({ nums, sim1 }));
     await p.click("#tn"); await p.click("#l1000");
     const r2 = await p.textContent("#labres"), n2 = (r2.match(/(\d+\.\d)%/g) || []).map((x) => parseFloat(x));
     check("実験室：わくなしのくじも引け、わくありと並べて出る（わくなしは両方とも10%の近く）", r2.includes("わくありで1000回") && r2.includes("わくなしで1000回") && n2.length === 4 && Math.abs(n2[2] - 10) < 2.5 && Math.abs(n2[3] - 10) < 3 && await p.locator("#lq:disabled").count() === 1, r2);
@@ -328,6 +333,12 @@ try {
     await p.mouse.move(box.x + box.width * 0.5, box.y + box.height / 2); await p.mouse.down(); await p.mouse.move(box.x + box.width * 0.8, box.y + box.height / 2, { steps: 4 }); await p.mouse.move(box.x + box.width - 2, box.y + box.height / 2, { steps: 4 }); await p.mouse.up();
     const dragged = await p.evaluate((e) => ({ alive: e.isConnected, v: +e.value }), knob);
     check("実験室：つまみをドラッグし続けても同じつまみのまま、わくが変わり続ける（作り直さない）", dragged.alive && dragged.v === 10 && (await p.textContent("#labth")).includes("10/70"), JSON.stringify(dragged));
+    { const before2 = await p.evaluate(() => ({ ...window.__nm.labState() }));
+      await p.evaluate(() => window.__nm.lab({ pair: "nen", a: 200, b: 40, k: 12, qa: 6, qb: 6, from: 1 })); // 「手を挙げた人が増えた」の大きな池を問題から開く
+      const st = await p.evaluate(() => window.__nm.labState());
+      await p.click("#l1000"); const sim2 = await p.evaluate(() => window.__nm.lastSim()), n3 = ((await p.textContent("#labres")).match(/(\d+\.\d)%/g) || []).map((x) => parseFloat(x));
+      check("実験室：問題から開いた池（200人と40人・会議12人・わく6人ずつ）を変えずに使い、% は引いた結果と同じ", st.a === 200 && st.N === 240 && st.k === 12 && st.qa === 6 && (await p.textContent("#labth")).includes("6/200") && n3[0] === +(sim2.a * 100).toFixed(1) && n3[1] === +(sim2.b * 100).toFixed(1), JSON.stringify({ st, n3, sim2 }));
+      await p.evaluate((b) => window.__nm.lab({ ...b, b: b.N - b.a }), before2); }
     await p.click('[data-pre="2"]');
     check("実験室：例3（池と同じ割合のわく 7人と3人）は、どちらも 10% で「同じ」と出る", (await p.textContent("#labth")).includes("7/70＝10%") && (await p.textContent("#labth")).includes("3/30＝10%") && (await p.textContent("#labth")).includes("（同じ）"));
     await p.click('.grp button[data-p="nen"]');
