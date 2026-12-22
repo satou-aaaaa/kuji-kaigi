@@ -88,7 +88,7 @@ const SRCOK = /^https:\/\/(www\.nature\.com\/articles\/s41586-021-03788-6|pmc\.n
 }
 {
   // 今日の5問・上級の組み方（3年分）
-  const bad = [], cover = new Set(); let sameAsPrev = 0, prev = "";
+  const bad = [], cover = new Set(); let sameAsPrev = 0, prev = "", hardRep = 0, hardN = 0, prevH = [];
   const d0 = Date.parse("2026-12-01");
   for (let i = 0; i < 365 * 3; i++) {
     const d = new Date(d0 + i * 864e5).toISOString().slice(0, 10), dl = G.dailyTags(d), hl = G.hardTags(d);
@@ -96,10 +96,12 @@ const SRCOK = /^https:\/\/(www\.nature\.com\/articles\/s41586-021-03788-6|pmc\.n
     if (dl.length !== 5 || new Set(dk).size !== 5 || dk.map((k) => G.BY[k].lv).join() !== "0,0,1,1,2") bad.push(d + " 今日");
     if (hl.length !== 3 || new Set(hk).size !== 3 || hk.some((k) => G.BY[k].lv !== 2) || hk.includes(dk[4])) bad.push(d + " 上級");
     if (JSON.stringify(dl) !== JSON.stringify(G.dailyTags(d))) bad.push(d + " 同じにならない");
+    if (d > "2027-01-02") { hardN++; hardRep += hk.filter((k) => prevH.includes(k)).length; } prevH = hk; // 上級は前の日の上級と種類が重ならない（2026-12-22 game-fun：52%）
     if (dk.join() === prev) sameAsPrev++; prev = dk.join();
     if (i < 60) [...dk, ...hk].forEach((k) => cover.add(k));
   }
   check("今日の5問（やさしい2・ふつう2・むずかしい1、種類は重ねない）と上級（むずかしい3・今日のむずかしいと別）を3年分作れる", bad.length === 0, bad.slice(0, 5).join(","));
+  check("上級は前の日の上級と同じ種類が無い（2027-01-02 から3年分。game-fun の目安 15% 以下）", hardN > 1000 && hardRep === 0, `${hardRep}/${hardN * 3}`);
   check("2か月のうちに20種類が全部出る・前の日と同じ組の日が少ない", cover.size === 20 && sameAsPrev < 20, `${cover.size}種類・前の日と同じ ${sameAsPrev}日`);
   // 過去の日の問題が変わらない（data.js を直したときの見張り。値は 2026-11-30 に作ったもの）
   // 1問目だけでなく、いくつかの日の5問と上級3問の全部（種類と言い方・選び肢の印）を見る（種類や言い方を足すと、全部の日の問題が変わるため。shigaisen-yomi #1 の CodeRabbit）

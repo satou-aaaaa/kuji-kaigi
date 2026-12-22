@@ -313,12 +313,23 @@
   }
   const keyOf = (P) => `${P.kind}:${P.q}:${P.opts.slice().sort().join("/")}`;
 
+  // むずかしい種類を2組に分け、日ごとに入れ替える（2027-01-02 から。2026-12-22 の「前の日の上級と同じ種類が52%」を無くす）。
+  // 上級（side=0）はその日の組、今日のむずかしい1問（side=1）はもう一方の組から選ぶ → 上級は前の日の上級と種類が重ならず、今日のむずかしいとも重ならない。
+  // それより前の日は決め方を変えない（過去の日の問題が変わらないように）。
+  const HARD_FROM = "2027-01-02";
+  function hardPool(date, side) {
+    const all = kindsOf(2);
+    if (date < HARD_FROM) return all;
+    const half = all.length / 2, n = Math.floor(Date.parse(date) / 864e5);
+    const g = (n + side) % 2;
+    return all.slice(g * half, (g + 1) * half);
+  }
   function dailyTags(date) {
-    const R = rng(seedOf("day:" + date)), e = pickN(R, kindsOf(0), 2), n = pickN(R, kindsOf(1), 2), h = pickN(R, kindsOf(2), 1);
+    const R = rng(seedOf("day:" + date)), e = pickN(R, kindsOf(0), 2), n = pickN(R, kindsOf(1), 2), h = pickN(R, hardPool(date, 1), 1);
     return [...e, ...n, ...h].map((id, i) => `${id}|${date}:d${i}`);
   }
   function hardTags(date) {
-    const dh = dailyTags(date)[4].split("|")[0], R = rng(seedOf("hard:" + date)), h = pickN(R, kindsOf(2).filter((x) => x !== dh), 3);
+    const dh = dailyTags(date)[4].split("|")[0], R = rng(seedOf("hard:" + date)), h = pickN(R, hardPool(date, 0).filter((x) => x !== dh), 3);
     return h.map((id, i) => `${id}|${date}:h${i}`);
   }
 
