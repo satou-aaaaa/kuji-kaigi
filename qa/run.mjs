@@ -334,7 +334,7 @@ try {
     const r2 = await p.textContent("#labres"), n2 = (r2.match(/(\d+\.\d)%/g) || []).map((x) => parseFloat(x));
     check("実験室：わくなしのくじも引け、わくありと並べて出る（わくなしは両方とも10%の近く）", r2.includes("わくありで1000回") && r2.includes("わくなしで1000回") && n2.length === 4 && Math.abs(n2[2] - 10) < 2.5 && Math.abs(n2[3] - 10) < 3 && await p.locator("#lq:disabled").count() === 1, r2);
     await p.click("#tq");
-    const knob = await p.$("#lq"), box = await knob.boundingBox();
+    const knob = await p.$("#lq"); await knob.scrollIntoViewIfNeeded(); await p.waitForTimeout(300); const box = await knob.boundingBox(); // 画面が落ち着く前に位置を測るとつまみに届かない（CI で v=5 のまま）
     await p.mouse.move(box.x + box.width * 0.5, box.y + box.height / 2); await p.mouse.down(); await p.mouse.move(box.x + box.width * 0.8, box.y + box.height / 2, { steps: 4 }); await p.mouse.move(box.x + box.width - 2, box.y + box.height / 2, { steps: 4 }); await p.mouse.up();
     const dragged = await p.evaluate((e) => ({ alive: e.isConnected, v: +e.value, max: +e.max }), knob);
     check("実験室：つまみをドラッグし続けても同じつまみのまま、わくが変わり続ける（作り直さない）", dragged.alive && dragged.v === dragged.max && (await p.textContent("#labth")).includes(`${dragged.max}/`), JSON.stringify(dragged));
