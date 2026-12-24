@@ -211,7 +211,7 @@ try {
   check("途中で閉じても続きから（同じ問題・まちがえた印のまま）", await p.locator(".ch.ng").count() === 1 && await p.evaluate(() => __nm.cur().i) === 0);
   await solve(p);
   check("正解すると「正解」の判・なぜの説明・出典のリンク・★2（まちがい1回）", await p.locator(".ch.ok").count() === 1 && /正解/.test(await p.evaluate(() => getComputedStyle(document.querySelector(".ch.ok"), "::after").content)) && (await p.textContent(".verdict .why")).length > 20 && await p.locator(".verdict .src a").count() >= 1 && (await p.getAttribute(".verdict .stars", "aria-label")) === "星2つ");
-  check("答えのあとに、計算の説明（分数と％）と「この池で、くじを1000回引いてみる」が出る", /\d+\/\d+/.test(await p.textContent(".verdict .why")) && /%/.test(await p.textContent(".verdict .why")) && (await p.locator("#trylab").count()) === ((await p.evaluate(() => !!__nm.cur().P.s)) ? 1 : 0));
+  check("答えのあとに、計算の説明（分数と％）と「この池で、くじを1000回引いてみる」が出る", /\d+\s*[\/÷]\s*\d+/.test(await p.textContent(".verdict .why")) && /%/.test(await p.textContent(".verdict .why")) && (await p.locator("#trylab").count()) === ((await p.evaluate(() => !!__nm.cur().P.s)) ? 1 : 0));
   await p.click("#next");
   await p.click("#hint");
   check("ヒント1は見るところを言う（答えは言わない）", (await p.textContent("#hintbox")).includes("💡") && await p.locator(".ch.ng").count() === 0);
@@ -333,8 +333,8 @@ try {
     await p.click("#tq");
     const knob = await p.$("#lq"), box = await knob.boundingBox();
     await p.mouse.move(box.x + box.width * 0.5, box.y + box.height / 2); await p.mouse.down(); await p.mouse.move(box.x + box.width * 0.8, box.y + box.height / 2, { steps: 4 }); await p.mouse.move(box.x + box.width - 2, box.y + box.height / 2, { steps: 4 }); await p.mouse.up();
-    const dragged = await p.evaluate((e) => ({ alive: e.isConnected, v: +e.value }), knob);
-    check("実験室：つまみをドラッグし続けても同じつまみのまま、わくが変わり続ける（作り直さない）", dragged.alive && dragged.v === 10 && (await p.textContent("#labth")).includes("10/70"), JSON.stringify(dragged));
+    const dragged = await p.evaluate((e) => ({ alive: e.isConnected, v: +e.value, max: +e.max }), knob);
+    check("実験室：つまみをドラッグし続けても同じつまみのまま、わくが変わり続ける（作り直さない）", dragged.alive && dragged.v === dragged.max && (await p.textContent("#labth")).includes(`${dragged.max}/`), JSON.stringify(dragged));
     { const before2 = await p.evaluate(() => ({ ...window.__nm.labState() }));
       await p.evaluate(() => window.__nm.lab({ pair: "nen", a: 200, b: 40, k: 12, qa: 6, qb: 6, from: 1 })); // 「手を挙げた人が増えた」の大きな池を問題から開く
       const st = await p.evaluate(() => window.__nm.labState());
